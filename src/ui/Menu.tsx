@@ -4,6 +4,8 @@ import { openAt, sizeShort } from '../domain/sections.ts';
 import { fmt } from '../domain/money.ts';
 import type { Category, Combo, MenuItem, SizeId } from '../domain/types.ts';
 import { photoUrl } from '../services/menuPhotos.ts';
+import { findDishes, isBillSearch } from '../domain/search.ts';
+import { withShopAliases } from '../shop/bataKade.ts';
 import { useMenu } from './menuStore.ts';
 
 export type CategoryId = 'popular' | Category | 'combos';
@@ -17,15 +19,16 @@ interface Props {
   onCustomise: (item: MenuItem) => void;
   /** One tap on a combo's price adds the whole box with its usual picks (SCRUM-231). */
   onAddCombo: (comboId: string) => void;
-  /** Opens typed shorthand ("2L margherita, burger"); absent in manager mode. */
-  onType?: () => void;
+  /** What is in the Register's search field: words show the dishes they find in place of the tab. */
+  query?: string;
 }
 
 /** What the owner offers: hidden items are not shown; sold-out ones show, greyed. */
+const offeredNow = (m: MenuItem, now = Date.now()) => !m.hidden && soldNow(m, now);
 const visible = (c: CategoryId): MenuItem[] => {
   // Hidden items are not offered, nor items whose section is not sold at this hour (section hours).
   const now = Date.now();
-  const on = (m: MenuItem) => !m.hidden && soldNow(m, now);
+  const on = (m: MenuItem) => offeredNow(m, now);
   if (c !== 'popular') return menuItems().filter((m) => m.category === c && on(m));
   const popular = POPULAR_IDS.map((id) => menuItems().find((m) => m.id === id)!).filter((m) => m && on(m));
   if (popular.length) return popular;
@@ -83,7 +86,7 @@ const comboLine = (combo: Combo, items: MenuItem[]): string => {
   return combo.slots.some((s) => Object.keys(s.options).length > 1) ? `Usual: ${dishes}` : dishes;
 };
 
-export function Menu({ category, onCategory, onQuickAdd, onCustomise, onAddCombo, onType }: Props) {
+export function Menu({ category, onCategory, onQuickAdd, onCustomise, onAddCombo, query = '' }: Props) {
   useMenu();
   const combos = offeredCombos();
   // The tab shows only once the shop has a combo: no empty tabs.
@@ -91,6 +94,9 @@ export function Menu({ category, onCategory, onQuickAdd, onCustomise, onAddCombo
   // A tab that went away (no combos left, a section hidden) falls back to Popular.
   const showing = tabs.some((t) => t.id === category) ? category : 'popular';
   const items = menuItems();
+  // Words in the search field (not a bill number): the dishes they find, from every tab.
+  const searching = query.trim() !== '' && !isBillSearch(query);
+  const found = searching ? findDishes(query, withShopAliases(items.filter((m) => offeredNow(m)))) : [];
   /** A tap on the photo: the first size, or the item's only price; more sizes than buttons open the item. */
   const photoTap = (item: MenuItem) => {
     if (item.variants && item.variants.length <= BUTTONS && item.variants[0]) onQuickAdd(item, item.variants[0].id);
@@ -101,16 +107,19 @@ export function Menu({ category, onCategory, onQuickAdd, onCustomise, onAddCombo
     <>
       <nav className="cats" aria-label="Menu">
         {tabs.map((c, i) => (
-          <button key={c.id} type="button" className="pill" aria-pressed={showing === c.id} onClick={() => onCategory(c.id)}
+          <button key={c.id} type="button" className="pill" aria-pressed={!searching && showing === c.id} onClick={() => onCategory(c.id)}
             title={i < 9 ? `Alt+${i + 1}` : undefined} data-keyhint={i < 9 ? String(i + 1) : undefined}>
             {c.label}
           </button>
         ))}
-        {/* Always in sight: any letter or digit opens it too, so the keyboard never has to aim. */}
-        {onType && <button type="button" className="typeit" onClick={onType}>Type an order…</button>}
       </nav>
+      {searching && (
+        <p className="results" aria-live="polite">
+          {found.length ? <>Dishes for <b>“{query.split(',').at(-1)!.trim()}”</b> · {found.length}</> : <>No dish matches <b>“{query.split(',').at(-1)!.trim()}”</b></>}
+        </p>
+      )}
 
-      {showing === 'combos' ? (
+      {!searching && showing === 'combos' ? (
         <div className="grid">
           {combos.map(({ id, combo }) => {
             const blocked = comboBlocked(combo, items);
@@ -142,7 +151,7 @@ export function Menu({ category, onCategory, onQuickAdd, onCustomise, onAddCombo
         </div>
       ) : (
         <div className="grid">
-          {visible(showing).map((item) => (
+          {(searching ? found : visible(showing)).map((item) => (
             // Every tile has its photo square left of the name, the price under both (Bata Kade, 2026-11-25):
             // an item without a photo yet keeps a blank square, so the grid stays even.
             <div key={item.id} className={`card card--photo${item.soldOut ? ' card--soldout' : ''}`}>

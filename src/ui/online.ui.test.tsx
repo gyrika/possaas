@@ -1,4 +1,3 @@
-import { heldList } from './testHeld.ts';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -65,8 +64,6 @@ test('an online order: seen at the counter, accepted with a time, in the kitchen
 
   await user.keyboard('{Escape}');
   const pickup = new Date(readyBy).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  const row = heldList().getByRole('button', { name: /^1001/ });
-  expect(within(row).getByText(`Online · ${pickup}`)).toBeTruthy();
   await user.click(screen.getByRole('button', { name: /^Kitchen:/ }));
   const ticket = within(within(screen.getByRole('main', { name: 'Orders to make' })).getByRole('article', { name: 'Order 1001' }));
   expect(ticket.getByText(`Online · pickup ${pickup}`)).toBeTruthy();
@@ -115,8 +112,6 @@ test('a delivery: the address and map for the rider, accepted with a ride time, 
   expect(await sheet.findByText('On the way · collect 3,850')).toBeTruthy();
 
   await user.keyboard('{Escape}');
-  const row = heldList().getByRole('button', { name: /^1001/ });
-  expect(within(row).getByText(/^Delivery · /)).toBeTruthy();
   await user.click(screen.getByRole('button', { name: /^Kitchen:/ }));
   const ticket = within(within(screen.getByRole('main', { name: 'Orders to make' })).getByRole('article', { name: 'Order 1001' }));
   expect(ticket.getByText(/^Delivery · by /)).toBeTruthy();

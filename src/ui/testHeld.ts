@@ -1,7 +1,10 @@
-import { screen, within } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
 
-/** The Held bills list in the order history on the left, for tests that open another bill. */
-export const heldList = () => within(screen.getByRole('list', { name: 'Held bills' }));
-
-/** "Held bills · N", the history's count. */
-export const heldCount = (n: number) => screen.getByRole('heading', { name: `Held bills · ${n}` });
+/**
+ * Opens one of today's bills, held or paid, the way the counter does with no bills list (owner,
+ * 2026-12-04): its number typed on its own, then Enter (SCRUM-247).
+ */
+export const openBill = async (user: UserEvent, number: number) => {
+  (document.activeElement as HTMLElement | null)?.blur();
+  await user.keyboard(`${number}{Enter}`);
+};

@@ -1,4 +1,4 @@
-import { heldList } from './testHeld.ts';
+import { openBill } from './testHeld.ts';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -35,7 +35,7 @@ test("the owner changes a price and a name: the counter shows it at once; an ord
 
   await user.keyboard('{Escape}');
   expect((await screen.findAllByRole('button', { name: 'M 1,600' })).length).toBeGreaterThan(0);
-  await user.click(heldList().getByRole('button', { name: /^1001/ }));
+  await openBill(user, 1001);
   expect(within(screen.getByRole('complementary', { name: 'Current order' })).getAllByText('1,450').length).toBeGreaterThan(0);
 });
 

@@ -6,7 +6,7 @@ import { App } from './App.tsx';
 import { Root } from './Root.tsx';
 import { readEvents } from './eventLog.ts';
 import { setKitchenScreen } from './kitchenScreen.ts';
-import { heldCount, heldList } from './testHeld.ts';
+import { openBill } from './testHeld.ts';
 
 /**
  * The counter redesigned for recognition over recall (2026-11-16): every daily action is a
@@ -78,7 +78,6 @@ test('PAY (F2): the payment opens in the bill; exact cash pays; with no Kitchen 
   expect(sent && 'held' in sent).toBe(false); // nothing waits for a Send that has no button
   expect(events.map((e) => e.type)).toEqual(['order.sent', 'order.paid', 'order.given']);
   expect(btn('Pay').disabled).toBe(true); // paid: nothing left to pay
-  expect(heldCount(0)).toBeTruthy(); // paid and given: not left on the list
 });
 
 test('VOID ITEM (F4 or Delete) removes the selected line at once, with Undo', async () => {
@@ -116,7 +115,7 @@ test('CLEAR BILL (F5) empties the bill at once, with Undo; no dialog', async () 
   expect(panel().queryByText('Chicken Burger')).toBeNull();
 });
 
-test('NEW BILL puts the bill on Held bills with its number and order type, with Undo; one tap brings it back', async () => {
+test('NEW BILL holds the bill with its number and order type, with Undo; its number typed brings it back', async () => {
   const user = userEvent.setup();
   render(<App />);
   expect(screen.queryByRole('button', { name: /^Hold/ })).toBeNull(); // one button for it (SCRUM-249)
@@ -124,13 +123,13 @@ test('NEW BILL puts the bill on Held bills with its number and order type, with 
   await user.click(panel().getByRole('radio', { name: 'Dine in' }));
   await user.click(btn('New bill'));
   expect(panel().queryByText('Margherita')).toBeNull();
-  expect(heldCount(1)).toBeTruthy();
+  expect(panel().getByText('1002')).toBeTruthy();
   expect(panel().getByRole('radio', { name: 'Take away' }).getAttribute('aria-checked')).toBe('true'); // the next bill starts as take away
-  await user.click(heldList().getByRole('button', { name: /^1001.*Dine in/ }));
+  await openBill(user, 1001);
   expect(panel().getByText('Margherita')).toBeTruthy();
   expect(panel().getByRole('radio', { name: 'Dine in' }).getAttribute('aria-checked')).toBe('true');
   await user.keyboard('{F6}');
-  expect(heldCount(1)).toBeTruthy();
+  expect(panel().queryByText('Margherita')).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Undo' }));
   expect(panel().getByText('Margherita')).toBeTruthy();
 });
@@ -146,7 +145,8 @@ test('NEW BILL (F6) after a sale starts the next number; with items on the bill 
   await burger(user);
   await user.keyboard('{F6}');
   expect(panel().getByText('1003')).toBeTruthy();
-  expect(heldList().getByRole('button', { name: /^1002/ })).toBeTruthy();
+  await openBill(user, 1002);
+  expect(panel().getByText('Chicken Burger')).toBeTruthy();
 });
 
 test('PRINT LAST BILL (F8) prints a copy of the last sale', async () => {
@@ -182,7 +182,7 @@ test('VOID on a line already sent to the kitchen: off at once, no PIN, the kitch
   render(<App />);
   await margherita(user);
   await user.click(btn('Send to kitchen'));
-  await user.click(heldList().getByRole('button', { name: /^1001/ }));
+  await openBill(user, 1001);
   expect(btn('Clear bill').disabled).toBe(true); // sent: not the cashier's to clear
 
   await user.click(btn('Void item'));
@@ -199,7 +199,7 @@ test('the row ✕ takes a sent line off as easily as a new one: no PIN either wa
   render(<App />);
   await margherita(user);
   await user.click(btn('Send to kitchen'));
-  await user.click(heldList().getByRole('button', { name: /^1001/ }));
+  await openBill(user, 1001);
   await burger(user);
   await user.click(panel().getByRole('button', { name: 'Void Chicken Burger' }));
   expect(panel().queryByText('Chicken Burger')).toBeNull();
@@ -267,26 +267,17 @@ test('a paid bill: F4 is CHANGE ITEM and opens the selected item to change; rows
   expect(screen.getByRole('button', { name: /Back to order/ })).toBeTruthy();
 });
 
-test('order history on the left: held bills and paid today always in sight, one tap opens either', async () => {
+test('no bills list (owner, 2026-12-04): the menu has the width; a held or a paid bill opens by its number', async () => {
   const user = userEvent.setup();
   render(<App />);
-  const history = within(screen.getByRole('navigation', { name: 'Order history' }));
-  expect(history.getByRole('heading', { name: 'Held bills · 0' })).toBeTruthy(); // there before any bill, no button to find it
+  expect(screen.queryByRole('navigation', { name: 'Order history' })).toBeNull();
   await margherita(user);
   await user.click(btn('Pay'));
   await user.click(screen.getByRole('button', { name: '2,000' })); // 1001 paid, change 550
   await burger(user);
   await user.click(btn('New bill')); // 1002 held
-  expect(history.getByRole('heading', { name: 'Held bills · 1' })).toBeTruthy();
-  const paidToday = within(history.getByRole('region', { name: 'Paid today' }));
-  expect(paidToday.getByRole('button', { name: /^1001.*Margherita.*Paid · Cash/ })).toBeTruthy();
-
-  await user.click(paidToday.getByRole('button', { name: /^1001/ }));
+  await openBill(user, 1001);
   expect(within(panel().getByRole('status')).getByText(/Cash 2,000/)).toBeTruthy();
-  expect(paidToday.getByRole('button', { name: /^1001/ }).getAttribute('aria-current')).toBe('true');
-  await user.click(heldList().getByRole('button', { name: /^1002/ }));
+  await openBill(user, 1002);
   expect(panel().getByText('Chicken Burger')).toBeTruthy();
-  // Opened on the right, it stays on the left list, marked as the one on screen.
-  expect(heldList().getByRole('button', { name: /^1002/ }).getAttribute('aria-current')).toBe('true');
-  expect(history.getByRole('heading', { name: 'Held bills · 1' })).toBeTruthy();
 });

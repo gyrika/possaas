@@ -1,4 +1,3 @@
-import { heldList } from './testHeld.ts';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -82,26 +81,6 @@ test('every order records who took it', async () => {
   await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
   const events = JSON.parse(localStorage.getItem('cb.events.v0') ?? '[]') as { type: string; actor?: Actor }[];
   expect(events.find((e) => e.type === 'order.sent')?.actor).toEqual(STAFF[1111]);
-});
-
-test('a cashier does not see the day’s takings; a manager does', async () => {
-  pair();
-  const user = userEvent.setup();
-  render(<Root />);
-  await user.keyboard('1111');
-  await screen.findByRole('button', { name: 'Nimal: switch user' });
-  await user.click(screen.getAllByRole('button', { name: 'L 2,500' })[0]);
-  await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
-  await user.click(heldList().getByRole('button', { name: /^1001/ }));
-  await user.click(screen.getByRole('button', { name: 'Pay' }));
-  await user.click(screen.getByRole('button', { name: /Exact/ }));
-  await user.click(screen.getByRole('button', { name: 'New bill' }));
-  expect(screen.queryByRole('region', { name: 'Paid today' })).toBeNull();
-
-  await user.click(screen.getByRole('button', { name: /switch user/ }));
-  await user.keyboard('2580');
-  await screen.findByRole('button', { name: 'Ravi: switch user' });
-  expect(screen.getByRole('region', { name: 'Paid today' })).toBeTruthy();
 });
 
 test('locking while the Kitchen view shows keeps the kitchen visible; the Register needs a PIN', async () => {

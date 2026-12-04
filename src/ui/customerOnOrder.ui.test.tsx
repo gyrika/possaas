@@ -1,4 +1,4 @@
-import { heldList } from './testHeld.ts';
+import { openBill } from './testHeld.ts';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -40,8 +40,9 @@ const typeMobile = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 const sendAndPay = async (user: ReturnType<typeof userEvent.setup>) => {
+  const number = Number(panel().getByText('Bill No').parentElement!.textContent!.replace(/\D/g, ''));
   await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
-  await user.click(heldList().getByRole('button', { name: /^1001|^1002/ }));
+  await openBill(user, number);
   await user.click(screen.getByRole('button', { name: 'Pay' }));
 };
 

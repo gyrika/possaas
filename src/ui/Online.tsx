@@ -5,7 +5,7 @@ import {
 import { fmt } from '../domain/money.ts';
 import { onlineOrders, type OnlineState } from '../services/onlineClient.ts';
 import { chime } from './chime.ts';
-import { describe } from './ShorthandBar.tsx';
+import { describe } from './SearchField.tsx';
 
 /**
  * Online orders at the counter (cheesybeez.com). Serves the cashier: a customer at home

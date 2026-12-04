@@ -33,7 +33,7 @@ export const fakeOrders = (now: number): Order[] => {
     {
       number: 1042, sentAt: now - 9 * min, lines: [
         { id: 'demo-1042-a', itemId: 'new-ml-biriyani', qty: 2, adds: [], outs: [], sent: true },
-        { id: 'demo-1042-b', itemId: 'new-dr-coke-400ml', qty: 2, adds: [], outs: [], sent: true },
+        { id: 'demo-1042-b', itemId: 'new-dr-coke', qty: 2, size: 'x1', adds: [], outs: [], sent: true },
       ],
     },
     {

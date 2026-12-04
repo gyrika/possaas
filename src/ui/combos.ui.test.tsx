@@ -8,7 +8,7 @@ import { currentCashier } from '../services/auth.ts';
 import { appendEvent, readAll } from './eventLog.ts';
 import { Root } from './Root.tsx';
 import { setKitchenScreen } from './kitchenScreen.ts';
-import { heldList } from './testHeld.ts';
+import { openBill } from './testHeld.ts';
 
 beforeEach(() => { localStorage.clear(); history.replaceState(null, '', '/'); setMenuState(EMPTY_MENU_STATE); });
 afterEach(() => { cleanup(); setMenuState(EMPTY_MENU_STATE); });
@@ -108,7 +108,7 @@ test('a box already sent comes off whole with its ✕: no PIN, the kitchen told 
   await user.click(screen.getByRole('button', { name: 'Combos' }));
   await user.click(screen.getByRole('button', { name: 'Add Family Box, 3,600' }));
   await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
-  await user.click(heldList().getByRole('button', { name: /^1001/ }));
+  await openBill(user, 1001);
 
   await user.click(panel().getByRole('button', { name: /Family Box$/ })); // the box's ✕
   expect(panel().queryByRole('rowgroup', { name: 'Family Box' })).toBeNull();

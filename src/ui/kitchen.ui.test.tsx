@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { heldList } from './testHeld.ts';
+import { openBill } from './testHeld.ts';
 import { App } from './App.tsx';
 import { Kitchen } from './Kitchen.tsx';
 import { readAll } from './eventLog.ts';
@@ -66,7 +66,7 @@ test('a later round arrives as its own "added" ticket; paying does not touch the
   const user = userEvent.setup();
   render(<><App /><Kitchen /></>);
   await sendOne(user);
-  await user.click(heldList().getByRole('button', { name: /^1001/ }));
+  await openBill(user, 1001);
   await user.click(screen.getAllByRole('button', { name: 'M 1,450' })[0]); // + Margherita M
   await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
 
@@ -75,7 +75,7 @@ test('a later round arrives as its own "added" ticket; paying does not touch the
   expect(more.queryByText('Devilled Chicken')).toBeNull(); // only the new round
   expect(kitchen().getAllByRole('article').length).toBe(2);
 
-  await user.click(heldList().getByRole('button', { name: /^1001/ }));
+  await openBill(user, 1001);
   await user.click(screen.getByRole('button', { name: 'Pay' }));
   await user.click(screen.getByRole('button', { name: /Exact/ }));
   expect(kitchen().getAllByRole('article').length).toBe(2);
@@ -90,87 +90,58 @@ test('a kitchen opened later still sees earlier tickets', async () => {
   expect(screen.getByRole('article', { name: 'Order 1001' })).toBeTruthy();
 });
 
-test('the register shows Waiting until Start, Cooking until Done, and keeps it once paid', async () => {
+test("the kitchen's Start and Done reach the bill; paid, it keeps its kitchen state; Given hands it over", async () => {
   const user = userEvent.setup();
   render(<><App /><Kitchen /></>);
   await sendOne(user); // 1001
-  const row = () => within(heldList().getByRole('button', { name: /^1001/ }));
-  expect(row().getByText('Waiting')).toBeTruthy();
-  expect(row().queryByText('Cooking')).toBeNull();
-  expect(row().getByText('Not paid')).toBeTruthy(); // a word for the kitchen, a word for the money
-
   await user.click(kitchen().getByRole('button', { name: 'Start: Order 1001' }));
-  expect(row().getByText('Cooking')).toBeTruthy();
   await user.click(kitchen().getByRole('button', { name: 'Done: Order 1001' }));
-  expect(row().getByText('Ready')).toBeTruthy(); // made, waiting for the customer (SCRUM-240)
-  expect(row().queryByText('Cooking')).toBeNull();
 
-  // A second round puts it back to Waiting, then Cooking; the opened order shows it too.
-  await user.click(heldList().getByRole('button', { name: /^1001/ }));
+  // A second round: the opened order shows each sent line's own state.
+  await openBill(user, 1001);
   await user.click(screen.getAllByRole('button', { name: 'M 1,450' })[0]);
   await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
-  expect(row().getByText('Waiting')).toBeTruthy();
   await user.click(kitchen().getByRole('button', { name: 'Start: Order 1001, added items' }));
-  expect(row().getByText('Cooking')).toBeTruthy();
-
-  // Paid orders keep their kitchen state.
-  await user.click(heldList().getByRole('button', { name: /^1001/ }));
-  // The order says Cooking; each sent line says its own state: the new round cooking, the first one made.
+  await openBill(user, 1001);
   expect(panel().getAllByText('Cooking')).toHaveLength(2);
   expect(panel().getByText('Made')).toBeTruthy();
   await user.click(screen.getByRole('button', { name: 'Pay' }));
   await user.click(screen.getByRole('button', { name: /Exact/ }));
   await user.click(screen.getByRole('button', { name: 'New bill' }));
-  const paid = within(screen.getByRole('region', { name: 'Paid today' }));
-  expect(paid.getByText('Cooking')).toBeTruthy();
-  expect(paid.getByText('Paid · Cash')).toBeTruthy();
-  // Paid, food still coming: it stays on the list. Made, it is Ready and still stays: the customer
-  // has not taken it yet. Given (Ctrl+Enter on the paid order) and it leaves (SCRUM-240).
-  expect(row().getByText('Cooking')).toBeTruthy();
-  expect(row().getByText('Paid')).toBeTruthy();
+  // Paid, food still coming: not handed over until Given (Ctrl+Enter on the paid order, SCRUM-240).
+  expect(readAll().some((e) => e.type === 'order.given')).toBe(false);
   await user.click(kitchen().getByRole('button', { name: 'Done: Order 1001, added items' }));
-  expect(row().getByText('Ready')).toBeTruthy();
-  await user.click(heldList().getByRole('button', { name: /^1001/ }));
+  await openBill(user, 1001);
   await user.keyboard('{Control>}{Enter}{/Control}');
-  expect(heldList().queryByRole('button', { name: /^1001/ })).toBeNull();
   expect(readAll().filter((e) => e.type === 'order.given')).toMatchObject([{ orderNumber: 1001 }]);
 });
 
-test('paid first, cooked, waiting to be collected: Ready stays on the list until Given; Undo brings it back', async () => {
+test('paid first, cooked, waiting to be collected: Given hands it over; Undo takes that back', async () => {
   const user = userEvent.setup();
   render(<><App /><Kitchen /></>);
-  const rail = () => heldList();
   await user.click(screen.getAllByRole('button', { name: 'L 2,500' })[0]);
   await user.click(screen.getByRole('button', { name: 'Pay' }));
   await user.click(screen.getByRole('button', { name: /Exact/ }));
   await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
   await user.click(kitchen().getByRole('button', { name: 'Start: Order 1001' }));
   await user.click(kitchen().getByRole('button', { name: 'Done: Order 1001' }));
-  expect(rail().getByRole('button', { name: /^1001.*Ready.*Paid/ })).toBeTruthy();
-
-  await user.click(rail().getByRole('button', { name: /^1001/ }));
+  await openBill(user, 1001);
   await user.click(panel().getByRole('button', { name: 'Given' }));
-  expect(rail().queryByRole('button', { name: /^1001/ })).toBeNull();
   const toast = screen.getByText('Given 1001').closest('.toast') as HTMLElement;
   await user.click(within(toast).getByRole('button', { name: 'Undo' }));
-  await user.click(screen.getByRole('button', { name: 'New bill' })); // Undo put it back on screen; held bills are the others
-  expect(rail().getByRole('button', { name: /^1001.*Ready.*Paid/ })).toBeTruthy();
   expect(readAll().map((e) => e.type).slice(-2)).toEqual(['order.given', 'order.given_undone']);
 });
 
-test('paying for a ready order hands it over too: it leaves the list in one step', async () => {
+test('paying for a ready order hands it over too, in one step', async () => {
   const user = userEvent.setup();
   render(<><App /><Kitchen /></>);
   await sendOne(user); // 1001, not paid
   await user.click(kitchen().getByRole('button', { name: 'Start: Order 1001' }));
   await user.click(kitchen().getByRole('button', { name: 'Done: Order 1001' }));
-  const rail = () => heldList();
-  expect(rail().getByRole('button', { name: /^1001.*Ready.*Not paid/ })).toBeTruthy();
-  await user.click(rail().getByRole('button', { name: /^1001/ }));
+  await openBill(user, 1001);
   expect(panel().getByRole('button', { name: 'Given' })).toBeTruthy(); // eating in: handed over, paid later
   await user.click(screen.getByRole('button', { name: 'Pay' }));
   await user.click(screen.getByRole('button', { name: /Exact/ }));
-  expect(rail().queryByRole('button', { name: /^1001/ })).toBeNull();
   expect(readAll().map((e) => e.type).slice(-2)).toEqual(['order.paid', 'order.given']);
 });
 

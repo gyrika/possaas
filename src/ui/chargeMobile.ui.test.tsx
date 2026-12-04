@@ -1,4 +1,4 @@
-import { heldList } from './testHeld.ts';
+import { openBill } from './testHeld.ts';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -34,7 +34,7 @@ const paidEvent = () => readAll().filter((e) => e.type === 'order.paid').at(-1) 
 const charge = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getAllByRole('button', { name: 'L 2,500' })[0]); // Devilled Chicken L
   await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
-  await user.click(heldList().getByRole('button', { name: /^1001/ }));
+  await openBill(user, 1001);
   await user.click(screen.getByRole('button', { name: 'Pay' }));
   await user.type(screen.getByRole('textbox', { name: /Mobile/ }), '077 123 4567');
 };

@@ -263,17 +263,30 @@ kbd { font: inherit; font-size: 11px; font-weight: 600; line-height: 1; padding:
 .pill { flex: none; white-space: nowrap; padding: 10px 20px; border-radius: 980px; font-size: 15px; font-weight: 500; color: var(--ink-2); letter-spacing: -0.2px; min-height: 44px; }
 .pill[aria-pressed='true'] { background: var(--pill-on); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
 .hint { margin-left: auto; font-size: 13px; color: var(--ink-3); letter-spacing: -0.1px; }
-/* Typed shorthand, always in sight (SCRUM-236): looks like a field, opens the type bar. */
-.typeit { margin-left: auto; flex: none; min-height: var(--tap); min-width: clamp(160px, 16vw, 240px); padding: 0 var(--sp-4); border-radius: 980px; text-align: left;
-  background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-3); font-size: var(--fs-m); }
-.typeit:hover { color: var(--ink-2); }
-
-/* ---------- shorthand bar ---------- */
-.typebar { display: flex; flex-direction: column; gap: 10px; animation: rise 180ms var(--ease); }
-.typebar__field { height: 56px; display: flex; align-items: center; padding: 0 22px; border-radius: 16px; background: var(--surface); box-shadow: var(--card-shadow); }
-.typebar__field input { flex: 1; border: none; outline: none; background: none; font: inherit; font-size: 18px; color: var(--ink); letter-spacing: -0.3px; }
-.typebar__preview { min-height: 22px; padding: 0 4px; font-size: 14px; color: var(--ink-2); letter-spacing: -0.1px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
-.typebar__bad { color: var(--bad); }
+/* ---------- the Register's search field (owner, 2026-12-04) ----------
+   In the head between the places and the corner: dishes, a bill number, or a typed order. */
+.search { position: relative; flex: 1 1 320px; max-width: 520px; min-width: 200px; }
+.search__field { width: 100%; height: var(--tap); padding: 0 var(--sp-4); border: none; border-radius: 980px; outline: none;
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font: inherit; font-size: var(--fs-m); color: var(--ink); letter-spacing: -0.2px; }
+.search__field::placeholder { color: var(--ink-3); }
+.search__field:focus { box-shadow: inset 0 0 0 2px var(--ink); }
+.search__field::-webkit-search-cancel-button { display: none; }
+.search__drop { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; right: 0; padding: var(--sp-2); border-radius: 16px;
+  background: var(--surface); box-shadow: var(--card-shadow), 0 8px 24px rgba(0, 0, 0, 0.12); animation: rise 150ms var(--ease); }
+.search__drop:empty { display: none; }
+.search__preview, .search__none { margin: 0; padding: 6px 8px; font-size: 14px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.search__enter { font-weight: 600; color: var(--ink); }
+.search__bad { color: var(--bad); }
+.search__bills { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.search__bill { width: 100%; min-height: 48px; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: var(--sp-3);
+  padding: 0 var(--sp-3); border-radius: 10px; text-align: left; font-size: 14px; color: var(--ink-2); }
+.search__bill:hover, .search__bill[aria-current='true'] { background: var(--pill-on); color: var(--ink); }
+.search__no { font-weight: 700; color: var(--ink); }
+.search__what { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.search__state { font-size: 13px; color: var(--ink-3); white-space: nowrap; }
+.search__total { font-weight: 600; color: var(--ink); }
+/* Words in the search: the dishes found stand in for the tab. */
+.results { margin: 0; font-size: 14px; color: var(--ink-2); }
 
 /* ---------- menu grid ---------- */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 17vw, 230px), 1fr)); gap: var(--sp-3); align-content: start; }
@@ -979,7 +992,7 @@ kbd { font: inherit; font-size: 11px; font-weight: 600; line-height: 1; padding:
   .menu { padding: 0 20px 20px; gap: 12px; }
   .menu .cats { margin: 0 -20px; padding-left: 20px; padding-right: 20px; } /* the bar's bleed matches the gutter: no sideways scroll */
   .pill { padding: 0 14px; font-size: 14px; }
-  .typeit { min-width: 150px; }
+  .search { flex-basis: 220px; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
   .card { padding: 12px; gap: 10px; border-radius: 14px; }
   .card__title { min-height: 0; gap: 2px; }
@@ -2563,10 +2576,8 @@ button.glance__card:disabled { cursor: default; }
 .register { --panel-w: clamp(420px, 36vw, 640px); --bar-h: clamp(60px, 9vh, 72px); --pay: #E8A94B; --on-pay: #1C1C1E; }
 .register .panel, .register .panel--paying { flex: 0 0 var(--panel-w); width: var(--panel-w); }
 .register .menu { padding-top: var(--sp-3); }
-.register .typebar__field input[readonly] { cursor: text; }
 /* The section bar sticks flush to the top, over the padding, so no dish shows above it while scrolling. */
 .register .menu .cats { top: calc(-1 * var(--sp-3)); }
-.register .typebar__field input::placeholder { color: var(--ink-3); }
 
 /* The bar: PAY the largest and the shop's colour; red for the two that take things away. */
 .actbar { flex: 0 0 var(--bar-h); display: grid; grid-template-columns: 2fr repeat(6, 1fr); gap: var(--sp-2); padding: var(--sp-2) var(--sp-3);
@@ -2677,55 +2688,6 @@ button.glance__card:disabled { cursor: default; }
 .paid--bar { flex: none; padding: var(--sp-3) var(--sp-4) 0; }
 .paid--bar .paid__big { font-size: 48px; }
 
-/* Order history: the left column, every bill of the day in sight (held, then paid today). */
-.register { --history-w: clamp(184px, 14.5vw, 260px); }
-.history { flex: 0 0 var(--history-w); width: var(--history-w); min-height: 0; overflow-y: auto; scrollbar-width: thin; box-sizing: border-box;
-  padding: var(--sp-3) var(--sp-2) var(--sp-3) var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-4); border-right: 1px solid var(--line); }
-.history__part { display: flex; flex-direction: column; gap: 6px; }
-/* Find + All / Held / Paid: black and white only, like the rest of the counter. */
-.history__tools { display: flex; flex-direction: column; gap: 6px; }
-.history__find { width: 100%; min-height: 36px; box-sizing: border-box; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line);
-  background: var(--surface); color: var(--ink); font: inherit; font-size: var(--fs-xs); }
-.history__find::placeholder { color: var(--ink-3); }
-.history__show { display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; gap: 2px; border-radius: 10px; background: var(--chip); }
-.history__show button { min-height: 32px; border-radius: 8px; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-2); background: none; }
-.history__show button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
-.history__bar { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 4px; }
-.history__head { margin: 0; font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--ink-2); }
-.history__sum { font-size: var(--fs-xs); font-weight: 600; color: var(--ink-2); }
-.history__none { margin: 0 4px; font-size: var(--fs-xs); color: var(--ink-3); }
-.history__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.history__row { width: 100%; min-height: 56px; padding: 8px 10px; box-sizing: border-box; border-radius: 12px; display: flex; flex-direction: column; gap: 2px; text-align: left;
-  background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); }
-.history__row:hover { background: var(--chip); }
-/* Held: still work to do, so a black edge (one-sided, so square corners on that side). */
-.history__row--held { border-radius: 0 12px 12px 0; box-shadow: inset 4px 0 0 var(--ink), inset 0 0 0 1px var(--line); padding-left: 14px; }
-.history__row--held.history__row--on { box-shadow: inset 4px 0 0 var(--ink), inset 0 0 0 2px var(--ink); }
-.history__row--warn, .history__row--bad { box-shadow: inset 4px 0 0 var(--ink), inset 0 0 0 1px var(--ink-3); }
-/* Paid: history, not work. One quiet line, the time and how it was paid under it. */
-.history__list--paid { gap: 0; }
-.history__row--paid { min-height: 44px; padding: 6px 6px; border-radius: 8px; background: none; box-shadow: inset 0 -1px 0 var(--line);
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 8px; row-gap: 0; align-items: baseline; }
-.history__row--paid .history__top { display: contents; }
-.history__row--paid .history__no { grid-column: 1; grid-row: 1; font-size: var(--fs-s); color: var(--ink-2); }
-.history__row--paid .history__what { grid-column: 2; grid-row: 1; color: var(--ink); }
-.history__row--paid .history__total { grid-column: 3; grid-row: 1; color: var(--ink-2); font-weight: 500; }
-.history__row--paid .history__meta { grid-column: 2 / 4; grid-row: 2; color: var(--ink-3); }
-.history__row--paid.history__row--on { background: var(--surface); box-shadow: inset 0 0 0 2px var(--ink); }
-.history__row--on { background: var(--surface); box-shadow: inset 0 0 0 2px var(--ink); }
-.history__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.history__no { font-size: var(--fs-l); font-weight: 700; letter-spacing: -0.3px; }
-.history__total { font-size: var(--fs-s); font-weight: 700; }
-.history__what { font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.history__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: var(--fs-xs); color: var(--ink-2); }
-.history__meta .cookword { padding: 0; background: none; font-size: inherit; color: inherit; }
-.history__wait { color: var(--ink-2); }
-.history__wait--late { color: var(--ink); font-weight: 700; }
-.history__row--held .history__pill { margin-left: auto; }
-.history__pill { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--ink); font-size: 11px; line-height: 16px; }
-.held__paid { color: var(--ink-2); font-weight: 600; }
-.held__unpaid { color: var(--ink); font-weight: 600; }
-@media (max-width: 560px) { .history { display: none; } }
 
 /* The places bar holds every place by name now: it scrolls sideways before it would wrap. */
 .register__head .tabs .corner__key:disabled { opacity: 0.4; }
@@ -2757,16 +2719,6 @@ button.glance__card:disabled { cursor: default; }
 @keyframes keys-in { from { opacity: 0; transform: translateY(2px); } }
 @keyframes keys-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .keylegend, .keyhints__badge { animation: none; } }
-
-/* The bill flies to the list (SCRUM-246): the copy in flight, and its row glowing as it lands. */
-.obadge--flying { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22), 0 4px 10px rgba(0, 0, 0, 0.12); will-change: transform, opacity; }
-.rail__row--landed { animation: rail-landed 600ms var(--ease); }
-@keyframes rail-landed {
-  0% { box-shadow: 0 0 0 0 var(--primary); transform: scale(1); }
-  25% { box-shadow: 0 0 0 3px var(--primary); transform: scale(1.04); }
-  100% { box-shadow: 0 0 0 0 transparent; transform: scale(1); }
-}
-@media (prefers-reduced-motion: reduce) { .rail__row--landed { animation-duration: 1ms; } }
 
 /* #cashout: the paper list (CashOut.tsx). One line to write, the names used before, today's lines and their total. */
 .cashout { display: flex; flex-direction: column; gap: var(--sp-4); width: 100%; max-width: 720px; margin: 0 auto; padding: 24px 16px 96px; }

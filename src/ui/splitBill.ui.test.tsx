@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from './App.tsx';
 import { readAll } from './eventLog.ts';
 import { setKitchenScreen } from './kitchenScreen.ts';
-import { heldList } from './testHeld.ts';
+import { openBill } from './testHeld.ts';
 
 // Split bill (SCRUM-244): each person pays for their own items, any tender; the last part closes the order.
 
@@ -24,7 +24,7 @@ const openPayment = async (user = userEvent.setup()) => {
   await user.click(large[0]);
   await user.click(large[1]);
   await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
-  await user.click(heldList().getByRole('button', { name: /^1001/ }));
+  await openBill(user, 1001);
   await user.click(screen.getByRole('button', { name: 'Pay' }));
   return user;
 };

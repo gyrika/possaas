@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { heldList } from './testHeld.ts';
+import { openBill } from './testHeld.ts';
 import { App } from './App.tsx';
 import { Kitchen } from './Kitchen.tsx';
 import { readEvents } from './eventLog.ts';
@@ -27,7 +27,7 @@ const sendAndReopen = async (user: User) => {
   await user.click(screen.getAllByRole('button', { name: 'M 1,450' })[0]);
   await user.click(screen.getAllByRole('button', { name: '450' })[0]);
   await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
-  await user.click(heldList().getByRole('button', { name: /^1001/ }));
+  await openBill(user, 1001);
 };
 
 test('no manager mode: no Manager key, Ctrl+M asks for nothing, no command palette', async () => {
@@ -128,15 +128,13 @@ test('every change is exactly one audit entry with the cashier’s name and befo
   }
 });
 
-test('a comped order closes with "Close · Free" and shows as Paid · Free', async () => {
+test('a comped order closes with "Close · Free"', async () => {
   const user = userEvent.setup();
   render(<App />);
   await sendAndReopen(user);
   await openDiscount(user);
   await user.click(chip('Free (comp the whole order)'));
   await user.click(screen.getByRole('button', { name: 'Close · Free' }));
-  await user.click(screen.getByRole('button', { name: 'New bill' }));
-  expect(within(screen.getByRole('region', { name: 'Paid today' })).getByText('Paid · Free')).toBeTruthy();
   expect(readEvents().at(-1)).toMatchObject({ type: 'order.paid', total: 0, tender: 'comp' });
 });
 
@@ -148,7 +146,7 @@ test('void a sent line: no PIN, no reason asked; Undo restores it in its origina
   await user.click(screen.getAllByRole('button', { name: '450' })[0]);
   await user.click(screen.getAllByRole('button', { name: '650' })[0]);
   await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
-  await user.click(heldList().getByRole('button', { name: /^1001/ }));
+  await openBill(user, 1001);
 
   await user.keyboard('{ArrowUp}{Delete}'); // the last line is selected: up to the middle one
   expect(panel().queryByText('Chicken Burger')).toBeNull();

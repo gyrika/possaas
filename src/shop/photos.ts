@@ -2,7 +2,7 @@
  * Bata Kade's dishes' photos until the shop takes its own (2026-11-25): src/shop/photos/<food>.jpg,
  * 240 x 240, shown in the Register cards' photo square. A photo the owner sets on the Menu screen
  * replaces one of these; "no photo" hides it. Dishes of the same food share a picture (both Rice &
- * Curry sections, the three waters).
+ * Curry tabs, the three string hoppers).
  *
  * Free stock photos, no attribution needed except the last group below: Unsplash (unsplash.com/photos/<id>, as
  * images.unsplash.com/photo-<id>) and Pixabay (pixabay.com, the number at the end of the file name).
@@ -37,36 +37,31 @@ const byName: Record<string, string> = Object.fromEntries(
 
 /** Each dish's food, by its menu id (bataKade.ts). */
 const FOOD: Readonly<Record<string, string>> = {
-  'new-rc-m-vege': 'rice-vegetable', 'new-rc-d-vege': 'rice-vegetable',
+  'new-rc-m-vege': 'rice-vegetable', 'new-rc-d-vege': 'rice-vegetable', 'new-rc-d-student': 'rice-vegetable',
   'new-rc-m-fish': 'rice-fish', 'new-rc-d-fish': 'rice-fish',
   'new-rc-m-egg': 'rice-egg', 'new-rc-d-egg': 'rice-egg',
   'new-rc-m-chicken': 'rice-chicken', 'new-rc-d-chicken': 'rice-chicken',
-  'new-rc-m-special': 'rice-special', 'new-rc-d-special': 'rice-special',
+  'new-rc-d-special': 'rice-special', 'new-ml-biriyani': 'biriyani',
+  'new-br-bread-dhal': 'bread-dhal', 'new-br-bread-egg': 'egg-curry', 'new-br-bread-chicken': 'chicken-curry',
+  'new-ml-milk-rice': 'milk-rice', 'new-ml-pol-roti': 'pol-roti',
+  'new-ml-green-gram': 'green-gram', 'new-ml-chickpeas': 'chickpeas', 'new-ml-noodles': 'noodles',
+  'new-sh-plain': 'string-hoppers', 'new-sh-egg': 'string-hoppers', 'new-sh-chicken': 'string-hoppers',
   'new-fr-chicken': 'fried-rice-chicken', 'new-fr-egg': 'fried-rice-egg', 'new-fr-mixed': 'fried-rice-mixed',
   'new-kt-egg': 'kottu-egg', 'new-kt-chicken': 'kottu-chicken',
-  'new-ml-biriyani': 'biriyani', 'new-ml-milk-rice': 'milk-rice', 'new-ml-pol-roti': 'pol-roti',
-  'new-ml-green-gram': 'green-gram', 'new-ml-chickpeas': 'chickpeas', 'new-ml-noodles': 'noodles',
-  'new-ml-patis': 'patis', 'new-ml-pancake': 'pancake', 'new-ml-halapa': 'halapa', 'new-ml-thosai': 'thosai',
-  'new-dr-aloe-vera': 'aloe-vera',
-  'new-br-bread-dhal': 'bread-dhal', 'new-br-bread-potato': 'bread-potato',
-  'new-br-bread-add-egg': 'egg-curry', 'new-br-bread-add-fish': 'rice-fish', 'new-br-bread-add-chicken': 'chicken-curry',
-  'new-sh-string-hoppers-10': 'string-hoppers', 'new-sh-string-hoppers-15': 'string-hoppers', 'new-sh-string-hoppers-20': 'string-hoppers',
-  'new-sh-string-hoppers-add-5-more': 'string-hoppers', 'new-sh-string-hoppers-add-10-more': 'string-hoppers',
-  'new-rt-egg-roll-egg': 'roll', 'new-rt-egg-roll-fish': 'roll',
-  'new-rt-veg-roti': 'roti', 'new-rt-egg-roti-plain': 'roti', 'new-rt-egg-roti-gravy': 'roti',
-  'new-rt-paratha': 'paratha', 'new-rt-wade': 'parippu-wade',
-  'new-rt-ulundu-wade-plain': 'ulundu-wade', 'new-rt-ulundu-wade-gravy': 'ulundu-wade',
-  'new-ot-plain-tea': 'plain-tea', 'new-ot-milk-tea': 'milk-tea', 'new-ot-coffee': 'coffee', 'new-ot-milk-coffee': 'milk-coffee',
+  'new-rt-egg-roti-plain': 'roti', 'new-rt-egg-roti-gravy': 'roti', 'new-rt-paratha': 'paratha', 'new-ml-thosai': 'thosai',
+  'new-rt-ulundu-wade-plain': 'ulundu-wade', 'new-rt-ulundu-wade-gravy': 'ulundu-wade', 'new-rt-wade': 'parippu-wade',
+  'new-rt-egg-roll-egg': 'roll', 'new-rt-egg-roll-fish': 'roll', 'new-ml-patis': 'patis',
+  // Stand-ins until the shop takes its own: shawarma a roll, sandwich and toast a bread plate.
+  'new-se-shawarma': 'roll', 'new-se-sandwich': 'bread-potato', 'new-se-bread-toast': 'bread-potato',
+  'new-ml-pancake': 'pancake', 'new-ml-halapa': 'halapa',
+  'new-hd-kahata': 'plain-tea', 'new-ot-plain-tea': 'plain-tea', 'new-ot-milk-tea': 'milk-tea',
+  'new-ot-coffee': 'coffee', 'new-hd-nescafe': 'coffee', 'new-ot-milk-coffee': 'milk-coffee',
   'new-ot-nestomalt': 'malt-drink', 'new-ot-milo': 'malt-drink',
-  'new-dr-drink-buddy': 'soft-drink', 'new-dr-drink-medium': 'soft-drink',
-  'new-dr-water-500ml': 'water', 'new-dr-water-1l': 'water', 'new-dr-water-1-5l': 'water',
-  'new-dr-sun-crush': 'orange-drink', 'new-dr-faluda': 'faluda',
-  'new-dr-pepsi-400ml': 'pepsi', 'new-dr-pepsi-1l': 'pepsi', 'new-dr-pepsi-1-5l': 'pepsi',
-  'new-dr-coke-400ml': 'coca-cola', 'new-dr-coke-1l': 'coca-cola', 'new-dr-coke-1-5l': 'coca-cola',
-  'new-dr-sprite-400': 'sprite', 'new-dr-mirinda-400': 'mirinda', 'new-dr-7up-400': '7up',
-  'new-dr-egb-1000': 'ginger-beer', 'new-dr-soda-1500': 'soft-drink',
-  'new-ot-popsicle': 'popsicle', 'new-ot-buns': 'buns', 'new-ot-muffin': 'muffin', 'new-ot-yoghurt': 'yoghurt',
-  'new-ot-jelly': 'jelly', 'new-ot-watalappan': 'watalappan', 'new-ot-campa': 'soft-drink',
+  'new-dr-coke': 'coca-cola', 'new-dr-sprite': 'sprite', 'new-dr-pepsi': 'pepsi', 'new-dr-fanta': 'orange-drink',
+  'new-dr-mirinda-400': 'mirinda', 'new-dr-7up-400': '7up', 'new-dr-egb': 'ginger-beer', 'new-dr-soda-1500': 'soft-drink',
+  'new-dr-water': 'water', 'new-dr-buddy': 'soft-drink', 'new-dr-sun-crush': 'orange-drink',
+  'new-dr-md-mixed-fruit': 'orange-drink', 'new-dr-aloe-vera': 'aloe-vera', 'new-dr-vibe': 'soft-drink',
+  'new-ot-yoghurt': 'yoghurt', 'new-ot-jelly': 'jelly', 'new-ot-watalappan': 'watalappan',
 };
 
 /** Bata Kade's photo for a dish, by its menu id; undefined for a dish of his own made later. */

@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { seesTakings } from '../domain/auth.ts';
 import type { Discount } from '../domain/types.ts';
 import { comboById, itemById, menuItems } from '../domain/menu.ts';
 import { boxLines } from '../domain/combos.ts';
 import { lineCookState } from '../domain/kitchen.ts';
 import { balanceDue, bareLine, orderTotal, unsentLines } from '../domain/order.ts';
-import type { MenuItem, OrderLine, PaidOrder, SizeId, Tender } from '../domain/types.ts';
+import type { MenuItem, Order, OrderLine, PaidOrder, SizeId, Tender } from '../domain/types.ts';
 import { currentCashier } from '../services/auth.ts';
-import { useFlyToRail } from './flyToRail.ts';
 import { KeyHints } from './KeyHints.tsx';
 import { canPrint, printChangedBill, printDeliveryBill, printPartSlip, printReceipt } from '../services/printer.ts';
 import { deliveryBill } from '../domain/receipt.ts';
@@ -20,8 +18,7 @@ import { onlineOrders } from '../services/onlineClient.ts';
 import type { OnlineOrder } from '../domain/online.ts';
 import { Menu, menuTabs, type CategoryId } from './Menu.tsx';
 import { OrderPanel, orderSummary, type MoneyPanel } from './OrderPanel.tsx';
-import { kitchenWord, railRows } from './OrdersRail.tsx';
-import { BillHistory } from './BillHistory.tsx';
+import { kitchenWord } from './OrdersRail.tsx';
 import { ActionBar, type BarAction } from './ActionBar.tsx';
 import { kitchenScreenOn } from './kitchenScreen.ts';
 import { label } from './labels.ts';
@@ -32,7 +29,7 @@ import { paidEdits } from '../domain/paidEdits.ts';
 import { CustomerBar } from './CustomerBar.tsx';
 import { customerOrders, visitsFromEvents } from '../domain/customers.ts';
 import { usualOrder } from '../domain/usualOrder.ts';
-import { ShorthandBar, describe } from './ShorthandBar.tsx';
+import { SearchField, describe, type BillHit } from './SearchField.tsx';
 import { SyncSign } from './SyncSign.tsx';
 import { useKitchenTickets } from './kitchenStore.ts';
 import { useRegister } from './useRegister.ts';
@@ -57,7 +54,7 @@ const isTypingTarget = (el: EventTarget | null): boolean =>
  * `onSwitch`: locks the screen for the next person (real logins only).
  */
 /** Keys with no button of their own, shown while Alt is held (SCRUM-245). */
-const CASHIER_KEYS = [['A–Z', 'Type an order'], ['Ctrl Enter', 'Send / Pay'], ['Ctrl Z', 'Undo'], ['Esc', 'New order'], ['Alt 1–9', 'Menu tabs']] as const;
+const CASHIER_KEYS = [['A–Z', 'Search or type an order'], ['Ctrl Enter', 'Send / Pay'], ['Ctrl Z', 'Undo'], ['Esc', 'New order'], ['Alt 1–9', 'Menu tabs']] as const;
 const PAYING_KEYS = [['0–9', 'Cash given'], ['Enter', 'Take'], ['Esc', 'Back to order']] as const;
 
 export function App({
@@ -111,7 +108,7 @@ export function App({
   }, [reg]);
   const [category, setCategory] = useState<CategoryId>('popular');
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [typed, setTyped] = useState<string | null>(null); // non-null = shorthand bar open
+  const [typed, setTyped] = useState(''); // the head's search field: dishes, a bill number or a typed order
   /** Customers (CRM) is on and this counter can reach the list (the shop PC, someone signed in). */
   const crmOn = modulesHere().crm && crmReachable();
   const [custTyping, setCustTyping] = useState<string | null>(null); // non-null = typing a customer's mobile
@@ -141,13 +138,9 @@ export function App({
   const hasNew = unsentLines(reg.order).length > 0;
   /** Something to pay on screen: Pay works at any step, sent or not (SCRUM-239). */
   const canCharge = !reg.paid && reg.order.lines.length > 0;
-  /** Every order still going, on the left (SCRUM-239); minutes for food waiting to be collected (SCRUM-240). */
   const now = useNow(30_000);
   // A paid order on screen: what changed after paying (SCRUM-253), from the log and the screen.
   const paidEditList = useMemo(() => (reg.paid ? paidEdits(readAll(), reg.paid) : []), [reg.paid]);
-  const rows = railRows(reg.order, reg.paid, reg.open, reg.paidToday, tickets, now);
-  // The bill flies from the right panel to its row on the left as it leaves the panel (SCRUM-246).
-  useFlyToRail(reg.paid?.number ?? reg.order.number, Boolean(reg.paid) || reg.order.lines.length > 0);
 
   // ---------- the selected line, and what the customer pays ----------
   const [selected, setSelected] = useState(0);
@@ -254,6 +247,19 @@ export function App({
   const due = reg.paid ? balanceDue(reg.paid) : 0;
   const comped = reg.order.adjust?.discount?.kind === 'comp';
   const lastSale: PaidOrder | undefined = reg.paid ?? reg.paidToday[0];
+  // Today's bills for the search: the one on screen, every one still going and every paid one (once each).
+  const bills: BillHit[] = (() => {
+    const seen = new Map<number, Order | PaidOrder>();
+    for (const o of [...reg.paidToday, ...(reg.paid ? [reg.paid] : []), ...reg.open, reg.order]) {
+      if (o.lines.length && !seen.has(o.number)) seen.set(o.number, o);
+    }
+    return [...seen.values()].map((o) => ({
+      number: o.number,
+      what: orderSummary(o.lines),
+      total: fmt('total' in o ? o.total : orderTotal(o)),
+      state: 'tender' in o ? `Paid · ${o.tender[0].toUpperCase()}${o.tender.slice(1)}` : 'Not paid',
+    }));
+  })();
   const anySent = reg.order.lines.some((l) => l.sent);
   const payAction: BarAction = reg.paid
     ? due > 0 ? { id: 'pay', text: `Pay ${fmt(due)} more`, run: () => setSheet({ kind: 'pay' }), disabled: false }
@@ -290,7 +296,7 @@ export function App({
         e.preventDefault();
         if (sheet || adjusting) return;
         const a = fkey(e.key);
-        if (a && !a.disabled) { setTyped(null); a.run(); }
+        if (a && !a.disabled) { setTyped(''); a.run(); }
         return;
       }
 
@@ -314,7 +320,7 @@ export function App({
         if (id) { e.preventDefault(); setCategory(id); }
         return;
       }
-      if (sheet || typed !== null || custTyping !== null || mod || e.altKey || isTypingTarget(e.target)) return;
+      if (sheet || custTyping !== null || mod || e.altKey || isTypingTarget(e.target)) return;
       // + New order: the one on screen waits on the list with its number.
       if (e.key === 'Escape' && (reg.order.lines.length > 0 || reg.paid)) { reg.startNew(); return; }
       // The selected line: arrows move it, + and − change how many, Delete voids it.
@@ -451,6 +457,17 @@ export function App({
           {onOwner && <button type="button" className="corner__key" onClick={onOwner}>Today <kbd>F10</kbd></button>}
           <button type="button" className="corner__key" onClick={onCashOut ?? (() => { location.hash = '#cashout'; })}>Cash out <kbd>F1</kbd></button>
         </nav>
+        {/* One search field in the head (owner, 2026-12-04): words find dishes in place of the tab, a
+            bill number finds today's bills, and a typed order ("2 egg kottu full") adds on Enter. Any
+            letter or digit typed on the Register lands here. */}
+        <SearchField
+          text={typed}
+          onText={setTyped}
+          bills={bills}
+          onOpenBill={(n) => reg.openOrder(n)}
+          onSubmit={(specs) =>
+            reg.addSpecs(specs, specs.length === 1 ? `Added ${describe(specs[0])}` : `Added ${specs.length} items`)}
+        />
         <span className="corner">
           <OnlineChip state={online} looking={sheet?.kind === 'online'} onOpen={() => setSheet({ kind: 'online' })} />
           <SyncSign />
@@ -471,38 +488,16 @@ export function App({
       </header>
 
       <div className="register__body">
-        <BillHistory
-          // A held bill opened on the right stays on the list, marked; only a new bill not yet held is left off.
-          held={rows.filter((r) => reg.paid || reg.onList || r.order.number !== reg.order.number)}
-          paidToday={seesTakings(currentCashier().role) || !onSwitch ? reg.paidToday : []}
-          tickets={tickets}
-          kitchenOn={kitchenOn}
-          current={{ number: (reg.paid ?? reg.order).number, paidAt: reg.paid?.paidAt }}
-          onOpen={reg.openOrder}
-        />
+        {/* No bills list on the left (owner, 2026-12-04): the menu takes the width. A held or paid bill
+            opens by typing its number ("1042" + Enter). */}
         <main className="menu" data-keyarea>
-          {/* No search field in sight (owner, 2026-11-25): the menu starts at the top. Typing any letter or
-              digit still opens the order line here ("2 chicken kottu full, egg rice"); Esc closes it. */}
-          {typed !== null && (
-            <ShorthandBar
-              initial={typed}
-              onClose={() => setTyped(null)}
-              onOrderNumber={(n, open) => {
-                // Any of today's bills, paid or not (SCRUM-247): the customer who comes back says their number.
-                const known = (reg.paid ?? reg.order).number === n || reg.open.some((o) => o.number === n) || reg.paidToday.some((o) => o.number === n);
-                if (known && open) reg.openOrder(n);
-                return known;
-              }}
-              onSubmit={(specs) =>
-                reg.addSpecs(specs, specs.length === 1 ? `Added ${describe(specs[0])}` : `Added ${specs.length} items`)}
-            />
-          )}
           <Menu
             category={category}
-            onCategory={setCategory}
-            onQuickAdd={quickAdd}
-            onCustomise={(item) => (switching ? switchTo(switching, item) : setSheet({ kind: 'extras', item }))}
+            onCategory={(c) => { setTyped(''); setCategory(c); }}
+            onQuickAdd={(item, size) => { quickAdd(item, size); setTyped(''); }}
+            onCustomise={(item) => { setTyped(''); if (switching) switchTo(switching, item); else setSheet({ kind: 'extras', item }); }}
             onAddCombo={addCombo}
+            query={typed}
           />
         </main>
 
