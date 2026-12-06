@@ -6,6 +6,7 @@ import { App } from './App.tsx';
 import { Root } from './Root.tsx';
 import { readEvents } from './eventLog.ts';
 import { setKitchenScreen } from './kitchenScreen.ts';
+import { setBillPrintDefault } from './billPrint.ts';
 import { openBill } from './testHeld.ts';
 
 /**
@@ -16,12 +17,13 @@ import { openBill } from './testHeld.ts';
 
 // A paired counter: printing goes through the (mocked) server.
 vi.mock('../services/printer.ts', () => ({
-  canPrint: () => true, printReceipt: vi.fn(), printChangeSlip: vi.fn(), printDeliveryBill: vi.fn(),
+  canPrint: () => true, printReceipt: vi.fn(), openDrawer: vi.fn(), printChangeSlip: vi.fn(), printDeliveryBill: vi.fn(),
 }));
 const print = vi.mocked(printReceipt);
 
 beforeEach(() => {
   localStorage.clear();
+  setBillPrintDefault(true); // these tests print at Pay (a new counter does not: receipt.ui.test.tsx)
   history.replaceState(null, '', '/');
   print.mockReset();
   print.mockResolvedValue('printed');

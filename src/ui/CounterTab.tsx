@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { billPrintDefault, setBillPrintDefault } from './billPrint.ts';
 import { kitchenScreenOn, setKitchenScreen } from './kitchenScreen.ts';
 import { setSoundOn, soundOn } from './sound.ts';
 import { setTheme, themeChoice, type ThemeChoice } from './theme.ts';
@@ -34,6 +35,7 @@ export function CounterTab() {
   const [kitchen, setKitchen] = useState(kitchenScreenOn);
   const [look, setLook] = useState(themeChoice);
   const [sound, setSound] = useState(soundOn);
+  const [bill, setBill] = useState(billPrintDefault);
   return (
     <div className="setup__form">
       <p className="setup__lead">For this screen only.</p>
@@ -41,6 +43,10 @@ export function CounterTab() {
         help="Shown: the Register has Send to kitchen and the Kitchen key. Hidden: paying sends the order with it."
         options={[{ id: false, label: 'Hidden' }, { id: true, label: 'Shown' }]}
         onPick={(on) => { setKitchenScreen(on); setKitchen(on); }} />
+      <Choice label="Print bill" value={bill}
+        help="How each new bill starts. The Register's Print bill (F7) changes it for one bill."
+        options={[{ id: false, label: 'Off' }, { id: true, label: 'On' }]}
+        onPick={(on) => { setBillPrintDefault(on); setBill(on); }} />
       <Choice label="Look" value={look} options={LOOKS} onPick={(t) => { setTheme(t); setLook(t); }} />
       <Choice label="Sound" value={sound}
         options={[{ id: true, label: 'On' }, { id: false, label: 'Off' }]}

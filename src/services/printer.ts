@@ -1,4 +1,4 @@
-import { changeBlocks, changedBill, escpos, partSlip, opensDrawer, receipt, type ReceiptLine } from '../domain/receipt.ts';
+import { changeBlocks, drawerKick, changedBill, escpos, partSlip, opensDrawer, receipt, type ReceiptLine } from '../domain/receipt.ts';
 import type { PaidOrder } from '../domain/types.ts';
 import { receiptOfferFromEvents, type ReceiptOffer } from '../domain/campaigns.ts';
 import { madeInMinutes } from '../domain/billExtras.ts';
@@ -25,16 +25,21 @@ const base64 = (bytes: Uint8Array): string => {
 
 /**
  * At payment the cash drawer opens with the receipt (cash only). A reprint
- * never opens the drawer and is marked COPY.
+ * never opens the drawer and is marked COPY. `late`: the bill was paid without printing
+ * (Print bill off) and the customer asks for it now: the original, no COPY, no drawer.
  */
-export async function printReceipt(paid: PaidOrder, cashier: string, { reprint = false } = {}): Promise<PrintResult> {
+export async function printReceipt(paid: PaidOrder, cashier: string, { reprint = false, late = false } = {}): Promise<PrintResult> {
   // Changed after paying (SCRUM-255): the bill as it stands now, a COPY of the changed bill.
   if (paid.settled !== undefined) return printChangedBill(paid, cashier, { reprint });
   const events = readAll();
   // How fast the kitchen made it, when it has (SCRUM-256). Bata Kade prints no owner's line.
   const extras = { madeIn: madeInMinutes(events, paid.number, Date.now()) };
-  return send(escpos(receipt(paid, { cashier, copy: reprint, offers: receiptOffers(), ...extras }), { openDrawer: !reprint && opensDrawer(paid) }));
+  return send(escpos(receipt(paid, { cashier, copy: reprint, offers: receiptOffers(), ...extras }), { openDrawer: !reprint && !late && opensDrawer(paid) }));
 }
+
+/** Paid with Print bill off (2026-12-05): no paper, but cash still opens the drawer (a kick on its own). */
+export const openDrawer = (paid: PaidOrder): Promise<PrintResult> =>
+  opensDrawer(paid) ? send(drawerKick()) : Promise.resolve('printed');
 
 /** While the CRM is on, the receipt carries the offers QR code under the owner's words (receipt.ts). */
 export const receiptOffers = (): ReceiptOffer | null => (modulesHere().crm ? receiptOfferFromEvents(readAll()) : null);

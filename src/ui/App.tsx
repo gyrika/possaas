@@ -7,7 +7,8 @@ import { balanceDue, bareLine, orderTotal, unsentLines } from '../domain/order.t
 import type { MenuItem, Order, OrderLine, PaidOrder, SizeId, Tender } from '../domain/types.ts';
 import { currentCashier } from '../services/auth.ts';
 import { KeyHints } from './KeyHints.tsx';
-import { canPrint, printChangedBill, printDeliveryBill, printPartSlip, printReceipt } from '../services/printer.ts';
+import { canPrint, openDrawer, printChangedBill, printDeliveryBill, printPartSlip, printReceipt } from '../services/printer.ts';
+import { billPrintDefault } from './billPrint.ts';
 import { deliveryBill } from '../domain/receipt.ts';
 import { lineGross } from '../domain/totals.ts';
 import { fmt } from '../domain/money.ts';
@@ -115,12 +116,27 @@ export function App({
   const closeSheet = useCallback(() => setSheet(null), []);
   /** The receipt of the sale on screen: printed by itself at payment, with the drawer for cash. */
   const [printing, setPrinting] = useState<{ number: number; state: 'printing' | 'printed' | 'failed' } | null>(null);
+  /**
+   * Print bill (owner, 2026-12-05: save paper): does this bill print at Pay? Each new bill starts at
+   * the counter's default (Settings › This counter); the toggle or F7 changes it for this one.
+   */
+  const [billOn, setBillOn] = useState(billPrintDefault);
+  useEffect(() => { setBillOn(billPrintDefault()); }, [reg.order.number]);
+  /** Bills paid without printing, this visit: asked for later, they print as the original, not COPY. */
+  const unprinted = useRef(new Set<number>());
   const print = useCallback((paid: PaidOrder, reprint = false) => {
     if (!canPrint()) return;
+    const late = reprint && unprinted.current.delete(paid.number);
     setPrinting({ number: paid.number, state: 'printing' });
-    void printReceipt(paid, currentCashier().name, { reprint }).then((r) =>
+    void printReceipt(paid, currentCashier().name, { reprint: reprint && !late, late }).then((r) =>
       setPrinting((p) => (p?.number === paid.number ? { number: paid.number, state: r === 'printed' ? 'printed' : 'failed' } : p)));
   }, []);
+  /** Just paid: the receipt with the drawer, or with Print bill off no paper and the drawer alone for cash. */
+  const paidNow = useCallback((paid: PaidOrder) => {
+    if (billOn) { print(paid); return; }
+    unprinted.current.add(paid.number);
+    if (canPrint()) void openDrawer(paid);
+  }, [billOn, print]);
   /** A paid order changed afterwards (SCRUM-242): the difference, with its slip and the drawer. */
   const settle = useCallback((tender: Tender, tendered: number) => {
     // No kitchen screen: items added after paying go out with their money, never held for Send.
@@ -132,8 +148,8 @@ export function App({
     // wait for, so it goes with the payment and is handed over at once.
     const paid = reg.pay(tender, tendered, customerId, unlinked, !kitchenOn || kitchenWord(reg.order, tickets) === 'Ready', !kitchenOn);
     // A delivery app's order: the app gives the customer its receipt, and nothing goes in the drawer.
-    if (paid && !isPlatformId(tender)) print(paid);
-  }, [reg, print, tickets, kitchenOn]);
+    if (paid && !isPlatformId(tender)) paidNow(paid);
+  }, [reg, paidNow, tickets, kitchenOn]);
   const total = orderTotal(reg.order);
   const hasNew = unsentLines(reg.order).length > 0;
   /** Something to pay on screen: Pay works at any step, sent or not (SCRUM-239). */
@@ -280,6 +296,8 @@ export function App({
     { id: 'clear', run: reg.clear, disabled: Boolean(reg.paid) || listing || anySent },
     { id: 'new', run: reg.startNew, disabled: !reg.paid && listing },
     { id: 'print', run: () => { if (lastSale) print(lastSale, true); }, disabled: !canPrint() || !lastSale },
+    // Print bill (2026-12-05: save paper), last on the bar: this bill only; greyed on an empty or paid bill.
+    { id: 'printBill', on: billOn, run: () => setBillOn((on) => !on), disabled: !canPrint() || Boolean(reg.paid) || reg.order.lines.length === 0 },
   ];
   /** F2 … F8: the bar's keys, doing exactly what its buttons do. */
   const fkey = (key: string): BarAction | undefined =>
@@ -291,6 +309,12 @@ export function App({
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
 
+      // Print bill for this bill: on the Register and while paying, never on a paid bill.
+      if (e.key === 'F7' && !e.altKey && !mod) {
+        e.preventDefault();
+        if (canPrint() && !reg.paid && reg.order.lines.length > 0 && (!sheet || sheet.kind === 'pay')) setBillOn((on) => !on);
+        return;
+      }
       // The bar's keys. F5 never reloads the page here, even under a sheet.
       if (/^F[2-8]$/.test(e.key) && !e.altKey && !mod) {
         e.preventDefault();
@@ -521,6 +545,7 @@ export function App({
           onDineIn={reg.setDineIn}
           printState={canPrint() && reg.paid && printing?.number === reg.paid.number ? printing.state : null}
           onReprint={canPrint() ? () => { if (reg.paid) print(reg.paid, true); } : undefined}
+          notPrinted={Boolean(reg.paid && unprinted.current.has(reg.paid.number))}
           customerBar={customerBar}
           paying={paying ? {
             onPay: (tender, tendered, customerId, unlinked) => {
@@ -529,7 +554,7 @@ export function App({
             },
             onPayPart: (tender, tendered, pick, customerId, unlinked) => {
               const r = reg.payPart(tender, tendered, pick, customerId, unlinked, !kitchenOn || kitchenWord(reg.order, tickets) === 'Ready', !kitchenOn);
-              if (r?.kind === 'paid') { print(r.paid); closeSheet(); return; }
+              if (r?.kind === 'paid') { paidNow(r.paid); closeSheet(); return; }
               if (r && canPrint()) {
                 const lines = reg.order.lines.filter((l) => r.units[l.id]).map((l) => `${r.units[l.id]} x ${lineItemName(l)}`);
                 void printPartSlip({ number: r.number, amount: r.amount, tender: r.tender, tendered: r.tendered, left: r.left, lines }, currentCashier().name);

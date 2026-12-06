@@ -175,6 +175,8 @@ interface Props {
   printState?: 'printing' | 'printed' | 'failed' | null;
   /** Prints a COPY, without opening the drawer. Absent when this device does not print. */
   onReprint?: () => void;
+  /** The paid bill on screen was paid with Print bill off: its link prints the bill, not a COPY. */
+  notPrinted?: boolean;
   /** The customer (CRM) on the order, by mobile. Absent while Customers is off. */
   customerBar?: ReactNode;
   /** Present while Pay is open: the panel becomes the payment, in place of a sheet. */
@@ -215,7 +217,7 @@ const dateTime = (at: number) => new Date(at).toLocaleString([], { day: 'numeric
  */
 export function OrderPanel({
   order, tickets, paid, justPaid = false, onGive, now, money, selected, onSelect, onEdit, onStep, onRemove, onClearPlatform,
-  onUndo, onGiveBack, onDineIn, printState, onReprint, paying, extras, customerBar, edits = [],
+  onUndo, onGiveBack, onDineIn, printState, onReprint, notPrinted = false, paying, extras, customerBar, edits = [],
 }: Props) {
   const editOf = new Map(edits.map((e) => [e.lineId, e]));
   const panelClass = 'panel';
@@ -240,7 +242,7 @@ export function OrderPanel({
     return (
       <aside className={`${panelClass} panel--paying`} aria-label="Current order">
         <PayPanel number={order.number} total={amountLeft(order)} lines={<PayLines order={order} />} order={order} onPayPart={paying.onPayPart} onPay={paying.onPay}
-          onClose={paying.onClose} customers={paying.customers} customer={order.customer} />
+onClose={paying.onClose} customers={paying.customers} customer={order.customer} />
       </aside>
     );
   }
@@ -373,7 +375,7 @@ export function OrderPanel({
             )}
             <span className="paid__links">
               {justPaid && <button type="button" className="linkbtn" onClick={onUndo}>Undo payment</button>}
-              {onReprint && <button type="button" className="linkbtn" onClick={onReprint}>Print again</button>}
+              {onReprint && <button type="button" className="linkbtn" onClick={onReprint}>{notPrinted ? 'Print bill' : 'Print again'}</button>}
               {/* Paid by transfer: the money can go back the same way, from the shop's bank. */}
               {due < 0 && onGiveBack && tenderParts(paid).some((x) => x.tender === 'transfer') && (
                 <button type="button" className="linkbtn" onClick={() => onGiveBack('transfer')}>Give back by bank</button>

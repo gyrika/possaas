@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CMD, OFFERS_URL, APP_URL, RECEIPT_WIDTH, SHOP_HEADER, SMALL_LOGO, SOLID_LINE, badgeBytes, deliveryBill, escpos, fitDots, opensDrawer, qrBytes, rasterBytes, receipt, receiptText, threeCols, twoCols, wrap } from './receipt.ts';
+import { CMD, OFFERS_URL, APP_URL, RECEIPT_WIDTH, SHOP_HEADER, SMALL_LOGO, SOLID_LINE, badgeBytes, deliveryBill, drawerKick, escpos, fitDots, opensDrawer, qrBytes, rasterBytes, receipt, receiptText, threeCols, twoCols, wrap } from './receipt.ts';
 import { RECEIPT_LOGO } from './receiptLogo.ts';
 import { fmt } from './money.ts';
 import { totals } from './totals.ts';
@@ -223,4 +223,12 @@ test('a delivery: the receipt shows the fee; the bill for the bag says where, an
   assert.ok(lines.some((l) => l.big && l.text.startsWith('COLLECT') && l.text.endsWith(`Rs ${fmt(total)}`)));
   assert.ok(lines.every((l) => l.text.length <= (l.big ? RECEIPT_WIDTH / 2 : RECEIPT_WIDTH)), 'fits the paper');
   assert.ok(!escpos(lines).some((b, i, all) => b === CMD.kick[0] && all[i + 1] === CMD.kick[1]), 'nothing paid yet: the drawer stays shut');
+});
+
+test('Print bill off (2026-12-05): the drawer opens with no paper fed or cut', () => {
+  const bytes = [...drawerKick()];
+  assert.deepEqual(bytes.slice(-CMD.kick.length), CMD.kick);
+  const hex = bytes.join(',');
+  assert.ok(!hex.includes(CMD.feedCut.join(',')), 'no cut');
+  assert.ok(!bytes.includes(0x0a), 'no line fed');
 });

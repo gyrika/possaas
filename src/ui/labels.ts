@@ -14,6 +14,7 @@ export const LABELS = {
   clearBill: { en: 'Clear bill', si: '', ta: '' },
   newBill: { en: 'New bill', si: '', ta: '' },
   printLast: { en: 'Print last bill', si: '', ta: '' },
+  printBill: { en: 'Print bill', si: '', ta: '' },
   billNo: { en: 'Bill No', si: '', ta: '' },
   takeAway: { en: 'Take away', si: '', ta: '' },
   dineIn: { en: 'Dine in', si: '', ta: '' },

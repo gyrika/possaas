@@ -580,6 +580,9 @@ export const escpos = (lines: ReceiptLine[], { openDrawer = false } = {}): Uint8
   return Uint8Array.from(out);
 };
 
+/** The drawer alone, no paper (Print bill off, paid in cash): no feed, no cut. */
+export const drawerKick = (): Uint8Array => Uint8Array.from([...CMD.init, ...CMD.kick]);
+
 /** Cash in the drawer changes only for cash; everything else prints without opening it. */
 export const opensDrawer = (paid: PaidOrder): boolean =>
   paid.parts?.length ? paid.parts.at(-1)!.tender === 'cash' : paid.tender === 'cash'; // earlier parts opened it at their time

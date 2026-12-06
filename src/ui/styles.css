@@ -2583,6 +2583,11 @@ button.glance__card:disabled { cursor: default; }
 .actbar { flex: 0 0 var(--bar-h); display: grid; grid-template-columns: 2fr repeat(6, 1fr); gap: var(--sp-2); padding: var(--sp-2) var(--sp-3);
   background: var(--surface); box-shadow: 0 -1px 0 var(--line); }
 .actbar:not(:has(.actbar__btn--main)) { grid-template-columns: 2fr repeat(5, 1fr); }
+/* Print bill (2026-12-05: save paper): a switch on the bar, grey when Off, green when On, the dot says which. */
+.actbar__btn--switch { background: var(--chip); color: var(--ink); }
+.actbar__btn--switch.actbar__btn--on { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok-ink); box-shadow: inset 0 0 0 2px var(--ok); }
+.actbar__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; opacity: 0.7; }
+.actbar__btn--on .actbar__dot { background: var(--ok); border-color: var(--ok); opacity: 1; }
 .actbar__btn { min-height: 48px; padding: 0 var(--sp-2); border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: var(--sp-2);
   font-size: var(--fs-m); font-weight: 600; letter-spacing: 0.2px; text-transform: uppercase; background: var(--chip); color: var(--ink);
   transition: transform 80ms var(--ease), filter 120ms var(--ease); }
